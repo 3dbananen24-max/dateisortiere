@@ -23,7 +23,8 @@ Ein Dateimanager im Stil des Windows-Explorers, der Downloads automatisch aufrä
 
 ## Installieren
 
-1. Unter **Releases** die neueste `Dateisortierer-Setup.exe` herunterladen und ausführen.
+1. **[Dateisortierer-Setup.exe herunterladen](https://github.com/3dbananen24-max/dateisortiere/raw/main/download/Dateisortierer-Setup.exe)**
+   (oder unter **Releases** die neueste Version) und ausführen.
 2. Windows zeigt eventuell „Der Computer wurde durch Windows geschützt“ an. Dann auf
    *Weitere Informationen* → *Trotzdem ausführen* klicken, weil die Datei nicht signiert ist.
 3. Beim ersten Start fragt das Programm, ob es mit Windows starten und Ordner öffnen soll.
