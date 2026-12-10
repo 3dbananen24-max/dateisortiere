@@ -1,6 +1,12 @@
 [% extends "pyapp.nsi" %]
 
 [% block install_pkgs %]
+  ; Laufenden Dateisortierer beenden (nur Prozesse aus diesem Installationsordner),
+  ; sonst sind seine Dateien gesperrt ("Error opening file for writing")
+  DetailPrint "Beende laufenden Dateisortierer ..."
+  nsExec::ExecToLog 'powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Process pythonw,python -ErrorAction SilentlyContinue | Where-Object { $$_.Path -like $\'$INSTDIR\*$\' } | Stop-Process -Force"'
+  Pop $0
+  Sleep 1500
   ; alte Pakete vor einem Update entfernen, damit nichts Veraltetes liegen bleibt
   RMDir /r "$INSTDIR\pkgs"
   [[ super() ]]
@@ -13,6 +19,12 @@
 [% endblock install_commands %]
 
 [% block uninstall_commands %]
+  ; Laufenden Dateisortierer beenden (nur Prozesse aus diesem Installationsordner),
+  ; sonst sind seine Dateien gesperrt ("Error opening file for writing")
+  DetailPrint "Beende laufenden Dateisortierer ..."
+  nsExec::ExecToLog 'powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Process pythonw,python -ErrorAction SilentlyContinue | Where-Object { $$_.Path -like $\'$INSTDIR\*$\' } | Stop-Process -Force"'
+  Pop $0
+  Sleep 1500
   [[ super() ]]
   ; Windows-Integration entfernen, damit Ordner wieder im Windows-Explorer aufgehen
   DeleteRegKey HKCU "Software\Classes\Directory\shell\dateisortierer"

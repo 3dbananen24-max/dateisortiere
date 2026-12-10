@@ -1,5 +1,5 @@
 {
-  "version": "4.1.0",
+  "version": "4.1.1",
   "datei": "Dateisortierer-Setup.exe",
-  "hinweise": "- Preiswarnung, wenn eine Rechnung teurer wird\n- Rechnungen aus dem E-Mail-Postfach holen (Einstellungen → E-Mail)\n- PC-Ordner auf die NAS spiegeln (Einstellungen → NAS-Spiegel)\n- Installationsdateien kommen nach dem Installieren in den Papierkorb"
+  "hinweise": "- Setup beendet einen laufenden Dateisortierer vorher selbst (behebt „Error opening file for writing“)\n- Preiswarnung, E-Mail-Abruf, NAS-Spiegel, Installationsdateien aufräumen (aus 4.1.0)"
 }
