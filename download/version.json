@@ -1,5 +1,5 @@
 {
-  "version": "4.1.1",
+  "version": "4.1.2",
   "datei": "Dateisortierer-Setup.exe",
-  "hinweise": "- Setup beendet einen laufenden Dateisortierer vorher selbst (behebt „Error opening file for writing“)\n- Preiswarnung, E-Mail-Abruf, NAS-Spiegel, Installationsdateien aufräumen (aus 4.1.0)"
+  "hinweise": "- Setup beendet einen laufenden Dateisortierer gründlicher und fragt nach, falls er noch läuft\n- Preiswarnung, E-Mail-Abruf, NAS-Spiegel, Installationsdateien aufräumen"
 }

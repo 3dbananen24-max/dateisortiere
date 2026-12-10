@@ -4,9 +4,18 @@
   ; Laufenden Dateisortierer beenden (nur Prozesse aus diesem Installationsordner),
   ; sonst sind seine Dateien gesperrt ("Error opening file for writing")
   DetailPrint "Beende laufenden Dateisortierer ..."
-  nsExec::ExecToLog 'powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Process pythonw,python -ErrorAction SilentlyContinue | Where-Object { $$_.Path -like $\'$INSTDIR\*$\' } | Stop-Process -Force"'
+  nsExec::ExecToLog 'powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Process pythonw,python -ErrorAction SilentlyContinue | Where-Object { $$_.Path -like $\'$INSTDIR\*$\' } | Stop-Process -Force; Get-CimInstance Win32_Process -Filter \$\"Name=$\'pythonw.exe$\' OR Name=$\'python.exe$\'\$\" | Where-Object { $$_.ExecutablePath -like $\'$INSTDIR\*$\' } | ForEach-Object { Stop-Process -Id $$_.ProcessId -Force }"'
   Pop $0
-  Sleep 1500
+  Sleep 2000
+  ; Prüfen, ob die Qt-Dateien jetzt frei sind – sonst freundlich nachfragen
+  gesperrt_pruefen:
+  IfFileExists "$INSTDIR\pkgs\PySide6\QtCore.pyd" 0 frei
+    ClearErrors
+    Delete "$INSTDIR\pkgs\PySide6\QtCore.pyd"
+    IfErrors 0 frei
+    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Der Dateisortierer läuft noch und sperrt seine Dateien.$\r$\n$\r$\nBitte beenden:$\r$\n- unten rechts in der Taskleiste Rechtsklick auf das blaue Ordner-Symbol und dann Beenden$\r$\n- oder Task-Manager (Strg+Umschalt+Esc), Reiter Details, pythonw.exe auswählen und Task beenden$\r$\n$\r$\nDanach auf Wiederholen klicken." IDRETRY gesperrt_pruefen
+    Abort
+  frei:
   ; alte Pakete vor einem Update entfernen, damit nichts Veraltetes liegen bleibt
   RMDir /r "$INSTDIR\pkgs"
   [[ super() ]]
@@ -22,9 +31,18 @@
   ; Laufenden Dateisortierer beenden (nur Prozesse aus diesem Installationsordner),
   ; sonst sind seine Dateien gesperrt ("Error opening file for writing")
   DetailPrint "Beende laufenden Dateisortierer ..."
-  nsExec::ExecToLog 'powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Process pythonw,python -ErrorAction SilentlyContinue | Where-Object { $$_.Path -like $\'$INSTDIR\*$\' } | Stop-Process -Force"'
+  nsExec::ExecToLog 'powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Process pythonw,python -ErrorAction SilentlyContinue | Where-Object { $$_.Path -like $\'$INSTDIR\*$\' } | Stop-Process -Force; Get-CimInstance Win32_Process -Filter \$\"Name=$\'pythonw.exe$\' OR Name=$\'python.exe$\'\$\" | Where-Object { $$_.ExecutablePath -like $\'$INSTDIR\*$\' } | ForEach-Object { Stop-Process -Id $$_.ProcessId -Force }"'
   Pop $0
-  Sleep 1500
+  Sleep 2000
+  ; Prüfen, ob die Qt-Dateien jetzt frei sind – sonst freundlich nachfragen
+  gesperrt_pruefen:
+  IfFileExists "$INSTDIR\pkgs\PySide6\QtCore.pyd" 0 frei
+    ClearErrors
+    Delete "$INSTDIR\pkgs\PySide6\QtCore.pyd"
+    IfErrors 0 frei
+    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Der Dateisortierer läuft noch und sperrt seine Dateien.$\r$\n$\r$\nBitte beenden:$\r$\n- unten rechts in der Taskleiste Rechtsklick auf das blaue Ordner-Symbol und dann Beenden$\r$\n- oder Task-Manager (Strg+Umschalt+Esc), Reiter Details, pythonw.exe auswählen und Task beenden$\r$\n$\r$\nDanach auf Wiederholen klicken." IDRETRY gesperrt_pruefen
+    Abort
+  frei:
   [[ super() ]]
   ; Windows-Integration entfernen, damit Ordner wieder im Windows-Explorer aufgehen
   DeleteRegKey HKCU "Software\Classes\Directory\shell\dateisortierer"
