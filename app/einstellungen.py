@@ -39,7 +39,7 @@ class EinstellungsDialog(QDialog):
     def __init__(self, dienst, eltern=None):
         super().__init__(eltern)
         self.dienst = dienst
-        self.setWindowTitle("Dateisortierer – Einstellungen")
+        self.setWindowTitle(f"Dateisortierer {kern.VERSION} – Einstellungen")
         self.resize(780, 600)
         self.cfg = kern.lade_config_roh()
 
@@ -231,24 +231,22 @@ class EinstellungsDialog(QDialog):
     def _windows(self):
         w = QWidget()
         l = QVBoxLayout(w)
-        self.c_standard = QCheckBox("Ordner immer mit dem Dateisortierer-Explorer öffnen "
-                                    "(statt Windows-Explorer)")
-        self.c_standard.setChecked(standard.ist_standard())
-        l.addWidget(self.c_standard)
-        l.addWidget(grau("Doppelklicks auf Ordner und Laufwerke – z. B. auf dem Desktop oder "
-                         "„Ordner öffnen“ in anderen Programmen – öffnen dann dieses Programm. "
-                         "Die Taste Win+E und das Explorer-Symbol in der Taskleiste starten "
-                         "weiterhin den Windows-Explorer. Haken entfernen = alles wie vorher."))
+        self.c_menue = QCheckBox("„Dateisortierer“ im Rechtsklick-Menü des Windows-Explorers anzeigen")
+        self.c_menue.setChecked(standard.ist_kontextmenue())
+        l.addWidget(self.c_menue)
+        l.addWidget(grau("Rechtsklick auf eine Datei → Dateisortierer → Jetzt einsortieren, "
+                         "„Wohin würde das kommen?“ oder „Regel aus dieser Datei erstellen“. "
+                         "Rechtsklick auf eine freie Fläche im Ordner → alle Dateien hier "
+                         "einsortieren. Unter Windows 11 steht das bei „Weitere Optionen anzeigen“."))
         l.addSpacing(16)
         self.c_autostart = QCheckBox("Mit Windows starten (im Hintergrund sortieren)")
         self.c_autostart.setChecked(standard.autostart_gesetzt())
         l.addWidget(self.c_autostart)
         if os.name != "nt":
-            for c in (self.c_standard, self.c_autostart):
+            for c in (self.c_menue, self.c_autostart):
                 c.setEnabled(False)
             l.addWidget(grau("(Nur unter Windows verfügbar.)"))
         l.addSpacing(16)
-        l.addWidget(QLabel(f"Version {kern.VERSION}"))
         l.addWidget(grau(f"Einstellungen und Verlauf liegen in:  {kern.DATEN_ORDNER}"))
         l.addStretch()
         return w
@@ -315,9 +313,9 @@ class EinstellungsDialog(QDialog):
 
         if os.name == "nt":
             try:
-                if self.c_standard.isChecked() != standard.ist_standard():
-                    standard.als_standard_setzen() if self.c_standard.isChecked() \
-                        else standard.standard_entfernen()
+                if self.c_menue.isChecked() != standard.ist_kontextmenue():
+                    standard.kontextmenue_setzen() if self.c_menue.isChecked() \
+                        else standard.kontextmenue_entfernen()
                 if self.c_autostart.isChecked() != standard.autostart_gesetzt():
                     standard.autostart_setzen(self.c_autostart.isChecked())
             except OSError as e:

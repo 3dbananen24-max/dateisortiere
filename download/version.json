@@ -1,5 +1,5 @@
 {
-  "version": "3.1.1",
+  "version": "4.0.0",
   "datei": "Dateisortierer-Setup.exe",
-  "hinweise": "- Updates direkt im Programm (Einstellungen → Updates)\n- Neuer Schalter: Installationsdateien (.exe, .msi) in Downloads liegen lassen (standardmäßig an)"
+  "hinweise": "- Kein eigener Explorer mehr: Ordner öffnen wieder im normalen Windows-Explorer\n- Der Sortierer läuft unsichtbar im Hintergrund (Symbol unten rechts)\n- Neu im Rechtsklick-Menü des Windows-Explorers: Jetzt einsortieren, Vorschau, Regel erstellen"
 }

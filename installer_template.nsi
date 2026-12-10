@@ -24,4 +24,7 @@
   StrCmp $0 "dateisortierer" 0 +2
     DeleteRegValue HKCU "Software\Classes\Drive\shell" ""
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Dateisortierer"
+  ; Rechtsklick-Menü im Windows-Explorer entfernen
+  DeleteRegKey HKCU "Software\Classes\*\shell\Dateisortierer"
+  DeleteRegKey HKCU "Software\Classes\Directory\Background\shell\Dateisortierer"
 [% endblock uninstall_commands %]

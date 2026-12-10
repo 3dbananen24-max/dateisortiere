@@ -1,25 +1,24 @@
 # Dateisortierer
 
-Ein Dateimanager im Stil des Windows-Explorers, der Downloads automatisch aufräumt.
+Räumt Downloads automatisch auf – unsichtbar im Hintergrund, bedient über den normale## Was er kann
 
-## Was er kann
-
-**Explorer**
-- Tabs, Zurück/Vor/Hoch, Adressleiste mit Vervollständigung, Suche im Ordner
-- Navigation: Schnellzugriff (Ordner anheften), Dieser PC, Laufwerke, NAS
-- Ansicht Details oder große Symbole, Vorschaufenster für Bilder, PDFs und Text
-- Kopieren, Ausschneiden, Einfügen (auch mit dem Windows-Explorer), Umbenennen (F2),
-  Löschen in den Papierkorb, Ziehen und Ablegen, Neuer Ordner, Eigenschaften
-- Kann als Standard für Ordner eingestellt werden (Einstellungen → Windows)
-
-**Sortierer** (läuft im Hintergrund, Symbol unten rechts)
+**Im Hintergrund** (Symbol unten rechts in der Taskleiste)
 - PDF, Word und Excel landen im Ordner der Firma, z. B. `Sortiert\MDCC\MDCC Juni 2026.pdf`
 - Eingescannte PDFs werden per Texterkennung gelesen
 - Rechnungen kommen zusätzlich in `Ausgaben.xlsx` (Betrag, Rechnungsnummer, Fälligkeit, Zahlart)
 - Fotos werden nach Aufnahmedatum sortiert: `Bilder\2026\06 Juni`
-- Eigene Regeln, Verlauf, Rückgängig
+- Installationsdateien (.exe, .msi) bleiben liegen (einstellbar)
 - Zielordner auch auf der NAS. Ist sie aus, warten die Dateien und werden später einsortiert.
-- Rechtsklick auf eine Datei → Dateisortierer → *Jetzt einsortieren*, *Vorschau* oder *Regel erstellen*
+- Eigene Regeln, Verlauf, Rückgängig, Updates direkt im Programm
+
+**Im Windows-Explorer** (Rechtsklick, unter Windows 11 bei „Weitere Optionen anzeigen“)
+- Datei → *Dateisortierer → Jetzt einsortieren*, *Wohin würde das kommen?* oder *Regel aus dieser Datei erstellen*
+- Freie Fläche im Ordner → *Dateisortierer: alle Dateien hier einsortieren*
+
+**Symbol in der Taskleiste:** Einstellungen, Regeln, Verlauf, Pausieren, Rückgängig,
+Sortiert-Ordner und Ausgaben-Liste öffnen, Updates, Beenden.
+
+r *Regel erstellen*
 
 ## Installieren
 
@@ -27,7 +26,7 @@ Ein Dateimanager im Stil des Windows-Explorers, der Downloads automatisch aufrä
    (oder unter **Releases** die neueste Version) und ausführen.
 2. Windows zeigt eventuell „Der Computer wurde durch Windows geschützt“ an. Dann auf
    *Weitere Informationen* → *Trotzdem ausführen* klicken, weil die Datei nicht signiert ist.
-3. Beim ersten Start fragt das Programm, ob es mit Windows starten und Ordner öffnen soll.
+3. Beim ersten Start fragt das Programm, ob es mit Windows starten soll.
 4. Unter *Sortierer → Einstellungen* den Zielordner festlegen, z. B. `\\NAS\Dokumente\Sortiert`.
 
 Einstellungen, Regeln und Verlauf liegen in `%APPDATA%\Dateisortierer` und bleiben bei Updates erhalten.
@@ -46,17 +45,17 @@ und `version.json` im Ordner `download/` ersetzen und hochladen.
 
 ```
 pip install -r requirements-windows.txt
-python app/explorer.py
+python app/sortierer.py
 python app/dateisortierer.py --test "C:\Pfad\Rechnung.pdf"   # nur anzeigen
 ```
 
 | Datei | Aufgabe |
 |---|---|
-| `app/explorer.py` | Explorer-Oberfläche, Infobereich, Start |
+| `app/sortierer.py` | Hauptprogramm: Symbol in der Taskleiste, Rechtsklick-Befehle, Updates |
 | `app/einstellungen.py` | Einstellungsfenster |
 | `app/sortierdienst.py` | Überwachung der Ordner im Hintergrund |
 | `app/kern.py` | Firma und Datum erkennen, verschieben, Verlauf, Rückgängig |
 | `app/rechnungen.py` | Rechnungsdaten auslesen, Ausgaben-Liste |
 | `app/ocr.py` | Texterkennung (Windows-OCR, sonst Tesseract) |
-| `app/standard.py` | Als Standard-Dateimanager eintragen, Autostart |
+| `app/standard.py` | Rechtsklick-Menü, Autostart, Aufräumen der alten Explorer-Einstellung |
 | `installer.cfg` | Bauplan für den Windows-Installer (pynsist) |

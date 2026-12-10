@@ -13,7 +13,7 @@ from collections import Counter
 from datetime import datetime, date
 from pathlib import Path
 
-VERSION = "3.1.1"
+VERSION = "4.0.0"
 PROGRAMM_ORDNER = Path(__file__).resolve().parent
 # Benutzerdaten liegen in %APPDATA%\Dateisortierer (bleiben bei Updates erhalten)
 if os.name == "nt":
