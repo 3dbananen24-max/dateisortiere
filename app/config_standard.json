@@ -68,5 +68,7 @@
     "gesetze-im-internet",
     "verbraucherzentrale"
   ],
-  "auto_update": true
+  "auto_update": true,
+  "installer_liegen_lassen": true,
+  "installer_ordner": "Programme"
 }

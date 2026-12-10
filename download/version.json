@@ -1,5 +1,5 @@
 {
-  "version": "3.1.0",
+  "version": "3.1.1",
   "datei": "Dateisortierer-Setup.exe",
-  "hinweise": "- Updates direkt im Programm (Einstellungen → Updates)\n- Installationsdateien (.exe, .msi) bleiben immer in Downloads liegen"
+  "hinweise": "- Updates direkt im Programm (Einstellungen → Updates)\n- Neuer Schalter: Installationsdateien (.exe, .msi) in Downloads liegen lassen (standardmäßig an)"
 }

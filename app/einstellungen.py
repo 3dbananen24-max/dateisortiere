@@ -18,7 +18,9 @@ HAKEN = [
     ("word_sortieren", "Word-Dateien sortieren (.docx)"),
     ("excel_sortieren", "Excel-Dateien sortieren (.xlsx)"),
     ("bilder_sortieren", "Bilder nach Jahr/Monat sortieren"),
-    ("andere_sortieren", "Weitere Typen sortieren (ZIP, Videos, Musik, 3D-Druck) – Installationsdateien bleiben immer liegen"),
+    ("andere_sortieren", "Weitere Typen sortieren (ZIP, Videos, Musik, 3D-Druck)"),
+    ("installer_liegen_lassen", "Installationsdateien (.exe, .msi) in Downloads liegen lassen "
+                                "(aus = in den Ordner „Programme“ sortieren)"),
     ("texterkennung", "Eingescannte PDFs per Texterkennung lesen"),
     ("ausgaben_liste", "Rechnungen in die Ausgaben-Liste (Excel) eintragen"),
     ("benachrichtigung", "Benachrichtigung bei jeder einsortierten Datei"),

@@ -13,7 +13,7 @@ from collections import Counter
 from datetime import datetime, date
 from pathlib import Path
 
-VERSION = "3.1.0"
+VERSION = "3.1.1"
 PROGRAMM_ORDNER = Path(__file__).resolve().parent
 # Benutzerdaten liegen in %APPDATA%\Dateisortierer (bleiben bei Updates erhalten)
 if os.name == "nt":
@@ -70,6 +70,8 @@ STANDARD_CONFIG = {
     "vorhandene_beim_start_sortieren": False,
     "benachrichtigung": True,
     "auto_update": True,
+    "installer_liegen_lassen": True,
+    "installer_ordner": "Programme",
     "regeln": [],
     "ignorierte_domains": [],
 }
@@ -324,7 +326,9 @@ def freier_pfad(pfad: Path) -> Path:
 def art_der_datei(pfad: Path, cfg):
     e = pfad.suffix.lower()
     if e in INSTALLER_TYPEN:
-        return None
+        if cfg.get("installer_liegen_lassen", True):
+            return None
+        return "anderes:" + cfg.get("installer_ordner", "Programme")
     if e == ".pdf" and cfg["pdf_sortieren"]:
         return "dokument"
     if e in WORD_TYPEN and cfg["word_sortieren"]:
