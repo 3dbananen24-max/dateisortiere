@@ -15,6 +15,9 @@ Räumt Downloads automatisch auf – unsichtbar im Hintergrund, bedient über de
   auf Wunsch nur von bestimmten Absendern. Das Passwort liegt im Windows-Tresor.
 - **NAS-Spiegel:** kopiert ausgewählte PC-Ordner laufend auf die NAS
 - Installationsdateien kommen nach dem Installieren in den Papierkorb
+- **Ganzer PC:** überwacht auf Wunsch alle lokalen Laufwerke. Dort werden nur Dateien aus dem
+  Internet oder aus E-Mails einsortiert (Windows-Markierung „Mark of the Web“). Selbst
+  gespeicherte Dateien sowie Windows-, Programm- und Systemordner bleiben unberührt.
 
 **Im Windows-Explorer** (Rechtsklick, unter Windows 11 bei „Weitere Optionen anzeigen“)
 - Datei → *Dateisortierer → Jetzt einsortieren*, *Wohin würde das kommen?* oder *Regel aus dieser Datei erstellen*

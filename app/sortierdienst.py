@@ -62,6 +62,28 @@ class SortierDienst:
             return
         threading.Thread(target=self._verarbeite, args=(pfad,), daemon=True).start()
 
+    def neue_datei_pc_weit(self, pfad: Path):
+        """Aus der Überwachung des ganzen PCs: nur heruntergeladene Dateien einsortieren."""
+        if self.pausiert or kern.pc_weit_ausgeschlossen(pfad, self.cfg) \
+                or not kern.kommt_infrage(pfad, self.cfg):
+            return
+        jetzt = time.time()
+        if jetzt - self.zuletzt.get(pfad, 0) < 5:
+            return
+        self.zuletzt[pfad] = jetzt
+
+        def lauf():
+            # Der Browser setzt die Download-Markierung manchmal erst kurz nach dem Speichern
+            for _ in range(6):
+                time.sleep(1.5)
+                if not pfad.exists():
+                    return
+                if kern.ist_heruntergeladen(pfad):
+                    log.info("Ganzer PC: heruntergeladene Datei gefunden: %s", pfad)
+                    self._verarbeite(pfad)
+                    return
+        threading.Thread(target=lauf, daemon=True).start()
+
     def _verarbeite(self, pfad: Path):
         with self.lock:
             try:
@@ -164,6 +186,15 @@ class SortierDienst:
         if self.observer:
             self.observer.stop()
             self.observer.join(5)
+        class PcHandler(FileSystemEventHandler):
+            def on_created(self, e):
+                if not e.is_directory:
+                    dienst.neue_datei_pc_weit(Path(e.src_path))
+
+            def on_moved(self, e):
+                if not e.is_directory:
+                    dienst.neue_datei_pc_weit(Path(e.dest_path))
+
         self.observer = Observer()
         for o in self.cfg["_ueberwacht"]:
             if o.exists():
@@ -171,6 +202,13 @@ class SortierDienst:
                 log.info("Überwache: %s", o)
             else:
                 log.warning("Ordner existiert nicht: %s", o)
+        if self.cfg.get("ganzer_pc"):
+            for lw in kern.lokale_laufwerke():
+                try:
+                    self.observer.schedule(PcHandler(), str(lw), recursive=True)
+                    log.info("Überwache ganzen PC: %s (nur heruntergeladene Dateien)", lw)
+                except Exception as e:
+                    log.warning("Laufwerk %s nicht überwachbar: %s", lw, e)
         self.observer.start()
         log.info("Ziel: %s", self.cfg["_ziel"])
 
@@ -181,12 +219,12 @@ class SortierDienst:
             m = self._cfg_mtime()
             if m != self.cfg_zeit:
                 self.cfg_zeit = m
-                alt = self.cfg["_ueberwacht"]
+                alt = (self.cfg["_ueberwacht"], self.cfg.get("ganzer_pc"))
                 alt_spiegel = (self.cfg.get("spiegel"), self.cfg.get("spiegel_loeschen"))
                 try:
                     self.cfg = kern.lade_config()
                     log.info("Einstellungen neu geladen")
-                    if alt != self.cfg["_ueberwacht"]:
+                    if alt != (self.cfg["_ueberwacht"], self.cfg.get("ganzer_pc")):
                         self._starte_beobachter()
                     if alt_spiegel != (self.cfg.get("spiegel"), self.cfg.get("spiegel_loeschen")):
                         self.spiegel.starten(self.cfg)

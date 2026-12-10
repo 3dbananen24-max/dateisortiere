@@ -13,7 +13,7 @@ from collections import Counter
 from datetime import datetime, date
 from pathlib import Path
 
-VERSION = "4.1.2"
+VERSION = "4.2.0"
 PROGRAMM_ORDNER = Path(__file__).resolve().parent
 # Benutzerdaten liegen in %APPDATA%\Dateisortierer (bleiben bei Updates erhalten)
 if os.name == "nt":
@@ -80,6 +80,7 @@ STANDARD_CONFIG = {
     "email_ordner": "INBOX",
     "email_absender": "",
     "email_intervall_min": 15,
+    "ganzer_pc": False,
     "spiegel": [],
     "spiegel_loeschen": False,
     "installer_liegen_lassen": True,
@@ -387,6 +388,66 @@ def plane(pfad: Path, cfg) -> dict:
     else:
         info["ziel"] = ziel_root / cfg["unbekannt_ordner"] / pfad.name
     return info
+
+
+# =============================================================== Ganzer PC
+# Ordner, die beim Überwachen des ganzen PCs nie angefasst werden
+PC_SPERRE = {"windows", "program files", "program files (x86)", "programdata", "appdata",
+             "$recycle.bin", "system volume information", "recovery", "msocache", "perflogs",
+             "$windows.~bt", "$windows.~ws", "$winreagent", "windows.old", "config.msi",
+             "intel", "amd", "nvidia", "drivers", "boot", "efi",
+             "node_modules", "__pycache__", "steamapps", "steamlibrary", "epic games",
+             "xboxgames", "windowsapps", "onedrivetemp"}
+
+
+def lokale_laufwerke():
+    """Alle festen (lokalen) Laufwerke, z. B. C:\\ und D:\\ – keine Netzlaufwerke/USB-Sticks."""
+    if os.name == "nt":
+        import ctypes
+        maske = ctypes.windll.kernel32.GetLogicalDrives()
+        ergebnis = []
+        for i in range(26):
+            if maske & (1 << i):
+                wurzel = f"{chr(65 + i)}:\\"
+                if ctypes.windll.kernel32.GetDriveTypeW(wurzel) == 3:   # DRIVE_FIXED
+                    ergebnis.append(Path(wurzel))
+        return ergebnis
+    test = os.environ.get("DATEISORTIERER_TEST_LAUFWERKE", "")
+    return [Path(p) for p in test.split(os.pathsep) if p]
+
+
+def _innerhalb(pfad: Path, ordner: Path) -> bool:
+    try:
+        pfad.relative_to(ordner)
+        return True
+    except ValueError:
+        return False
+
+
+def pc_weit_ausgeschlossen(pfad: Path, cfg) -> bool:
+    teile = [t.lower() for t in pfad.parts[:-1]]
+    if any(t in PC_SPERRE or t.startswith(".") for t in teile):
+        return True
+    gesperrt = [cfg["_ziel"], DATEN_ORDNER, PROGRAMM_ORDNER.parent]
+    gesperrt += [pfad_aus(e.get("ziel", "")) for e in cfg.get("spiegel", []) or [] if e.get("ziel")]
+    if any(_innerhalb(pfad, g) for g in gesperrt):
+        return True
+    # Dateien direkt in den normal überwachten Ordnern erledigt die normale Überwachung
+    return any(pfad.parent == o for o in cfg["_ueberwacht"])
+
+
+def ist_heruntergeladen(pfad: Path) -> bool:
+    """Windows markiert Dateien aus dem Internet und aus E-Mails ("Mark of the Web")."""
+    if os.name != "nt":
+        return os.environ.get("DATEISORTIERER_TEST_HERUNTERGELADEN", "") in pfad.name \
+            and bool(os.environ.get("DATEISORTIERER_TEST_HERUNTERGELADEN"))
+    try:
+        with open(str(pfad) + ":Zone.Identifier", encoding="utf-8", errors="ignore") as f:
+            inhalt = f.read()
+        m = re.search(r"ZoneId=(\d)", inhalt)
+        return m is None or int(m.group(1)) >= 3      # 3 = Internet, 4 = nicht vertrauenswürdig
+    except OSError:
+        return False
 
 
 # =============================================================== Verlauf

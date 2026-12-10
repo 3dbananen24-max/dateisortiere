@@ -85,6 +85,12 @@ class EinstellungsDialog(QDialog):
         spalte.addStretch()
         zeile.addLayout(spalte)
         f.addRow("Überwachte Ordner:", zeile)
+        self.c_ganzer_pc = QCheckBox("Ganzen PC überwachen (alle lokalen Laufwerke)")
+        self.c_ganzer_pc.setChecked(bool(self.cfg.get("ganzer_pc")))
+        f.addRow("", self.c_ganzer_pc)
+        f.addRow("", grau("Überall auf dem PC werden nur Dateien einsortiert, die aus dem Internet "
+                          "oder einer E-Mail stammen. Selbst gespeicherte Dokumente bleiben, wo sie "
+                          "sind. Windows-, Programm- und Systemordner werden nie angefasst."))
 
         self.ziel = QLineEdit(self.cfg["ziel_ordner"])
         zeile = QHBoxLayout()
@@ -502,6 +508,7 @@ class EinstellungsDialog(QDialog):
         for k, c in self.haken.items():
             self.cfg[k] = c.isChecked()
         self.cfg["auto_update"] = self.c_auto_update.isChecked()
+        self.cfg["ganzer_pc"] = self.c_ganzer_pc.isChecked()
         self.cfg["preiswarnung"] = self.c_preis.isChecked()
         self.cfg["preiswarnung_ab_euro"] = self.preis_euro.value()
         self._passwort_sichern()
