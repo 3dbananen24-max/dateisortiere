@@ -102,7 +102,7 @@ class SortiererApp(QApplication):
     def starten(self):
         """Erst aufrufen, wenn klar ist, dass kein anderer Dateisortierer läuft."""
         self.bruecke = Bruecke()
-        self.bruecke.meldung.connect(self._meldung)
+        self.bruecke.meldung.connect(lambda t, x: self._meldung(t, x, immer=True))
         self.bruecke.status.connect(self._status)
         self.dienst = SortierDienst(melde=lambda t, x: self.bruecke.meldung.emit(t, x),
                                     status_geaendert=lambda: self.bruecke.status.emit())

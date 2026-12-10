@@ -24,6 +24,11 @@ class SortierDienst:
         self.zuletzt = {}
         self._melde = melde or (lambda t, x: None)
         self._status_geaendert = status_geaendert or (lambda: None)
+        from spiegel import Spiegel
+        self.spiegel = Spiegel()
+        self._letzte_mail = 0
+        self._letztes_aufraeumen = 0
+        self._mail_laeuft = False
 
     @staticmethod
     def _cfg_mtime():
@@ -32,9 +37,9 @@ class SortierDienst:
         except OSError:
             return 0
 
-    def melde(self, titel, text):
+    def melde(self, titel, text, immer=False):
         log.info("%s: %s", titel, text)
-        if self.cfg.get("benachrichtigung", True):
+        if immer or self.cfg.get("benachrichtigung", True):
             try:
                 self._melde(titel, text)
             except Exception:
@@ -45,7 +50,7 @@ class SortierDienst:
             return "Sortierer pausiert"
         if self.nas_fehlt:
             return f"Ziel nicht erreichbar – {len(self.warteschlange)} Datei(en) warten"
-        return "Sortierer aktiv"
+        return "Sortierer aktiv" + (f" · {self.spiegel.status}" if self.spiegel.status else "")
 
     # ------------------------------------------------------------ Arbeit
     def neue_datei(self, pfad: Path, erzwingen=False):
@@ -60,20 +65,23 @@ class SortierDienst:
     def _verarbeite(self, pfad: Path):
         with self.lock:
             try:
-                status, ziel = kern.verarbeite(pfad, self.cfg)
+                status, ziel, warnung = kern.verarbeite(pfad, self.cfg)
             except Exception as e:
                 log.error("Fehler bei %s: %s", pfad.name, e)
                 return
         if status == "ok":
             self.warteschlange.discard(pfad)
-            self.melde("Einsortiert", f"{ziel.parent.name}\\{ziel.name}")
+            if warnung:
+                self.melde("⚠ Rechnung ist teurer geworden", warnung, immer=True)
+            else:
+                self.melde("Einsortiert", f"{ziel.parent.name}\\{ziel.name}")
         elif status == "warten":
             self.warteschlange.add(pfad)
             if not self.nas_fehlt:
                 self.nas_fehlt = True
                 self.melde("Zielordner nicht erreichbar",
                            "NAS aus oder nicht verbunden – Dateien bleiben liegen und werden "
-                           "später einsortiert.")
+                           "später einsortiert.", immer=True)
             self._status_geaendert()
 
     def sortiere_jetzt(self, pfade):
@@ -98,6 +106,40 @@ class SortierDienst:
                 return kern.rueckgaengig(self.cfg, eintrag_id)
             except Exception as e:
                 return f"Fehler: {e}"
+
+    def email_abrufen(self, rueckmeldung=None):
+        """Holt neue Anhänge und sortiert sie ein. rueckmeldung(text) für die Oberfläche."""
+        if self._mail_laeuft:
+            return
+        self._mail_laeuft = True
+        self._letzte_mail = time.time()
+
+        def lauf():
+            try:
+                import email_abruf
+                dateien = email_abruf.abrufen(self.cfg)
+                if dateien:
+                    self.melde("E-Mail", f"{len(dateien)} Anhang/Anhänge aus dem Postfach geholt – "
+                                         "werden einsortiert.")
+                    self.sortiere_jetzt(dateien)
+                text = f"{len(dateien)} neue Anhänge geholt."
+            except Exception as e:
+                log.warning("E-Mail-Abruf fehlgeschlagen: %s", e)
+                text = f"E-Mail-Abruf fehlgeschlagen: {e}"
+            finally:
+                self._mail_laeuft = False
+            if rueckmeldung:
+                rueckmeldung(text)
+        threading.Thread(target=lauf, daemon=True).start()
+
+    def installer_aufraeumen(self):
+        try:
+            import aufraeumen
+            for datei, programm in aufraeumen.aufraeumen(self.cfg):
+                self.melde("Aufgeräumt", f"{datei} ist installiert ({programm}) und liegt jetzt "
+                                         "im Papierkorb.")
+        except Exception as e:
+            log.warning("Aufräumen fehlgeschlagen: %s", e)
 
     def setze_pause(self, an: bool):
         self.pausiert = an
@@ -140,11 +182,14 @@ class SortierDienst:
             if m != self.cfg_zeit:
                 self.cfg_zeit = m
                 alt = self.cfg["_ueberwacht"]
+                alt_spiegel = (self.cfg.get("spiegel"), self.cfg.get("spiegel_loeschen"))
                 try:
                     self.cfg = kern.lade_config()
                     log.info("Einstellungen neu geladen")
                     if alt != self.cfg["_ueberwacht"]:
                         self._starte_beobachter()
+                    if alt_spiegel != (self.cfg.get("spiegel"), self.cfg.get("spiegel_loeschen")):
+                        self.spiegel.starten(self.cfg)
                 except Exception as e:
                     log.error("config.json fehlerhaft: %s", e)
             if time.time() - letzte > 30:
@@ -164,15 +209,29 @@ class SortierDienst:
                     rechnungen.nachtragen(self.cfg)
                 except Exception:
                     pass
+            # E-Mails abholen
+            intervall = max(5, int(self.cfg.get("email_intervall_min") or 15)) * 60
+            if self.cfg.get("email_aktiv") and not self.pausiert and \
+                    time.time() - self._letzte_mail > intervall:
+                self.email_abrufen()
+            # Installationsdateien aufräumen (alle 10 Minuten)
+            if time.time() - self._letztes_aufraeumen > 600 and not self.pausiert:
+                self._letztes_aufraeumen = time.time()
+                self.installer_aufraeumen()
 
     def start(self):
         self.laeuft = True
         self._starte_beobachter()
         threading.Thread(target=self._hintergrund, daemon=True).start()
+        try:
+            self.spiegel.starten(self.cfg)
+        except Exception as e:
+            log.error("Spiegel konnte nicht starten: %s", e)
         if self.cfg.get("vorhandene_beim_start_sortieren"):
             self.alle_vorhandenen()
 
     def stop(self):
         self.laeuft = False
+        self.spiegel.stoppen()
         if self.observer:
             self.observer.stop()

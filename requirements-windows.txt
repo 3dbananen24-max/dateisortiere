@@ -7,3 +7,6 @@ python-docx>=1.1
 Pillow>=10
 pytesseract>=0.3.10
 winocr>=0.0.15
+keyring>=24
+Send2Trash>=1.8
+pywin32-ctypes>=0.2

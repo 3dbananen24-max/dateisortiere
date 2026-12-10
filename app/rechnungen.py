@@ -10,6 +10,7 @@ from kern import DATEN_ORDNER, alle_daten, datum_nach_schluessel
 
 log = logging.getLogger("dateisortierer")
 AUSSTEHEND = DATEN_ORDNER / "ausgaben_ausstehend.json"
+PREISE = DATEN_ORDNER / "preise.json"   # Verlauf der Beträge je Firma (für die Preiswarnung)
 
 SPALTEN = ["Eingang", "Firma", "Rechnungsdatum", "Rechnungsnr.", "Betrag",
            "Fällig am", "Zahlart", "Bezahlt", "Datei"]
@@ -171,6 +172,7 @@ def eintragen(info: dict, ziel: Path, cfg) -> bool:
              "nummer": r["nummer"], "betrag": r["betrag"],
              "faellig": r["faellig"].isoformat() if r["faellig"] else None,
              "zahlart": r["zahlart"], "datei": str(ziel)}
+    info["warnung"] = preis_pruefen(daten, cfg)
     try:
         _schreibe_zeile(cfg, daten)
         log.info("Ausgaben-Liste: %s %s €", r["firma"], r["betrag"])
@@ -180,6 +182,61 @@ def eintragen(info: dict, ziel: Path, cfg) -> bool:
         liste.append(daten)
         _speichere_ausstehend(liste)
     return True
+
+
+# --------------------------------------------------------------- Preiswarnung
+def _lade_preise() -> dict:
+    try:
+        return json.loads(PREISE.read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {}
+
+
+def _speichere_preise(p: dict):
+    PREISE.write_text(json.dumps(p, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def _euro(x: float) -> str:
+    return f"{x:,.2f} €".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def preis_pruefen(daten: dict, cfg):
+    """Merkt sich den Betrag und gibt eine Warnung zurück, wenn er deutlich über der
+    letzten Rechnung derselben Firma liegt."""
+    betrag, firma = daten.get("betrag"), (daten.get("firma") or "").strip()
+    if betrag is None or not firma or firma == "?":
+        return None
+    preise = _lade_preise()
+    schluessel = firma.lower()
+    liste = preise.setdefault(schluessel, [])
+    stichtag = daten.get("rechnungsdatum") or daten["eingang"][:10]
+    frueher = sorted((e for e in liste if e["datum"] <= stichtag and e["datei"] != daten["datei"]),
+                     key=lambda e: e["datum"])
+    liste.append({"datum": stichtag, "betrag": betrag, "datei": daten["datei"]})
+    del liste[:-36]
+    _speichere_preise(preise)
+    if not frueher or not cfg.get("preiswarnung", True):
+        return None
+    alt = frueher[-1]["betrag"]
+    grenze = float(cfg.get("preiswarnung_ab_euro", 2.0))
+    if betrag - alt >= grenze:
+        prozent = f" (+{(betrag - alt) / alt * 100:.0f} %)" if alt > 0 else ""
+        text = (f"{firma}: Die neue Rechnung ist {_euro(betrag - alt)} teurer als die letzte"
+                f"{prozent} – {_euro(alt)} → {_euro(betrag)}.")
+        log.warning("Preiswarnung: %s", text)
+        return text
+    return None
+
+
+def preis_entfernen(datei: Path):
+    preise = _lade_preise()
+    geaendert = False
+    for liste in preise.values():
+        vorher = len(liste)
+        liste[:] = [e for e in liste if e["datei"] != str(datei)]
+        geaendert |= len(liste) != vorher
+    if geaendert:
+        _speichere_preise(preise)
 
 
 def nachtragen(cfg):
@@ -197,6 +254,7 @@ def nachtragen(cfg):
 
 
 def entfernen(datei: Path, cfg):
+    preis_entfernen(datei)
     liste = _lade_ausstehend()
     neu = [d for d in liste if d["datei"] != str(datei)]
     if len(neu) != len(liste):

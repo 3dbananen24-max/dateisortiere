@@ -1,5 +1,5 @@
 {
-  "version": "4.0.0",
+  "version": "4.1.0",
   "datei": "Dateisortierer-Setup.exe",
-  "hinweise": "- Kein eigener Explorer mehr: Ordner öffnen wieder im normalen Windows-Explorer\n- Der Sortierer läuft unsichtbar im Hintergrund (Symbol unten rechts)\n- Neu im Rechtsklick-Menü des Windows-Explorers: Jetzt einsortieren, Vorschau, Regel erstellen"
+  "hinweise": "- Preiswarnung, wenn eine Rechnung teurer wird\n- Rechnungen aus dem E-Mail-Postfach holen (Einstellungen → E-Mail)\n- PC-Ordner auf die NAS spiegeln (Einstellungen → NAS-Spiegel)\n- Installationsdateien kommen nach dem Installieren in den Papierkorb"
 }

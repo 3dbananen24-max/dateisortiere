@@ -10,6 +10,11 @@ Räumt Downloads automatisch auf – unsichtbar im Hintergrund, bedient über de
 - Installationsdateien (.exe, .msi) bleiben liegen (einstellbar)
 - Zielordner auch auf der NAS. Ist sie aus, warten die Dateien und werden später einsortiert.
 - Eigene Regeln, Verlauf, Rückgängig, Updates direkt im Programm
+- **Preiswarnung:** meldet sich, wenn eine Rechnung teurer ist als die letzte derselben Firma
+- **E-Mail:** holt PDF-, Word- und Excel-Anhänge aus dem Postfach (IMAP) und sortiert sie ein,
+  auf Wunsch nur von bestimmten Absendern. Das Passwort liegt im Windows-Tresor.
+- **NAS-Spiegel:** kopiert ausgewählte PC-Ordner laufend auf die NAS
+- Installationsdateien kommen nach dem Installieren in den Papierkorb
 
 **Im Windows-Explorer** (Rechtsklick, unter Windows 11 bei „Weitere Optionen anzeigen“)
 - Datei → *Dateisortierer → Jetzt einsortieren*, *Wohin würde das kommen?* oder *Regel aus dieser Datei erstellen*
@@ -57,5 +62,8 @@ python app/dateisortierer.py --test "C:\Pfad\Rechnung.pdf"   # nur anzeigen
 | `app/kern.py` | Firma und Datum erkennen, verschieben, Verlauf, Rückgängig |
 | `app/rechnungen.py` | Rechnungsdaten auslesen, Ausgaben-Liste |
 | `app/ocr.py` | Texterkennung (Windows-OCR, sonst Tesseract) |
+| `app/email_abruf.py` | Anhänge aus dem E-Mail-Postfach holen |
+| `app/spiegel.py` | PC-Ordner auf die NAS spiegeln |
+| `app/aufraeumen.py` | Installationsdateien nach dem Installieren löschen |
 | `app/standard.py` | Rechtsklick-Menü, Autostart, Aufräumen der alten Explorer-Einstellung |
 | `installer.cfg` | Bauplan für den Windows-Installer (pynsist) |

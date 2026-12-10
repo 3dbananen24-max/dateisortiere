@@ -13,7 +13,7 @@ from collections import Counter
 from datetime import datetime, date
 from pathlib import Path
 
-VERSION = "4.0.0"
+VERSION = "4.1.0"
 PROGRAMM_ORDNER = Path(__file__).resolve().parent
 # Benutzerdaten liegen in %APPDATA%\Dateisortierer (bleiben bei Updates erhalten)
 if os.name == "nt":
@@ -70,6 +70,18 @@ STANDARD_CONFIG = {
     "vorhandene_beim_start_sortieren": False,
     "benachrichtigung": True,
     "auto_update": True,
+    "preiswarnung": True,
+    "preiswarnung_ab_euro": 2.0,
+    "installer_nach_installation_loeschen": True,
+    "email_aktiv": False,
+    "email_server": "",
+    "email_port": 993,
+    "email_benutzer": "",
+    "email_ordner": "INBOX",
+    "email_absender": "",
+    "email_intervall_min": 15,
+    "spiegel": [],
+    "spiegel_loeschen": False,
     "installer_liegen_lassen": True,
     "installer_ordner": "Programme",
     "regeln": [],
@@ -439,21 +451,22 @@ def kommt_infrage(pfad: Path, cfg) -> bool:
 
 
 def verarbeite(pfad: Path, cfg) -> tuple:
-    """Rückgabe: ("ok", ziel) | ("warten", None) wenn NAS fehlt | ("aus", grund)."""
+    """Rückgabe: ("ok", ziel, warnung|None) | ("warten", None, None) wenn NAS fehlt |
+    ("aus", grund, None)."""
     if not pfad.is_file() or not kommt_infrage(pfad, cfg):
-        return ("aus", "kein passender Typ")
+        return ("aus", "kein passender Typ", None)
     if soll_ignoriert_werden(pfad):
-        return ("aus", "rückgängig gemacht – bleibt liegen")
+        return ("aus", "rückgängig gemacht – bleibt liegen", None)
     if not warte_bis_fertig(pfad):
         log.warning("Übersprungen (nicht fertig oder gesperrt): %s", pfad.name)
-        return ("aus", "gesperrt")
+        return ("aus", "gesperrt", None)
     if not ziel_erreichbar(cfg):
         log.warning("Zielordner nicht erreichbar (NAS aus?): %s – %s wartet", cfg["_ziel"], pfad.name)
-        return ("warten", None)
+        return ("warten", None, None)
 
     info = plane(pfad, cfg)
     if not info:
-        return ("aus", "kein Ziel")
+        return ("aus", "kein Ziel", None)
     ziel = info["ziel"]
 
     # Welche Ordner werden neu angelegt? (für Rückgängig)
@@ -483,7 +496,7 @@ def verarbeite(pfad: Path, cfg) -> tuple:
     v["eintraege"].append(eintrag)
     speichere_verlauf(v)
     log.info("%s  ->  %s", pfad.name, ziel)
-    return ("ok", ziel)
+    return ("ok", ziel, info.get("warnung"))
 
 
 def rueckgaengig(cfg, eintrag_id=None) -> str:
