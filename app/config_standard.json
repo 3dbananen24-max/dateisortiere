@@ -1,0 +1,75 @@
+{
+  "ueberwachte_ordner": [
+    "%USERPROFILE%\\Downloads"
+  ],
+  "ziel_ordner": "%USERPROFILE%\\Documents\\Sortiert",
+  "namensschema": "{firma} {monat} {jahr}",
+  "unbekannt_ordner": "Unsortiert",
+  "pdf_sortieren": true,
+  "word_sortieren": true,
+  "excel_sortieren": true,
+  "bilder_sortieren": true,
+  "bilder_ordner": "Bilder",
+  "bilder_schema": "{jahr}/{monat_nr} {monat}",
+  "andere_sortieren": false,
+  "andere_typen": {
+    "Archive": [
+      ".zip",
+      ".rar",
+      ".7z"
+    ],
+    "Videos": [
+      ".mp4",
+      ".mov",
+      ".mkv",
+      ".avi"
+    ],
+    "Musik": [
+      ".mp3",
+      ".wav",
+      ".flac",
+      ".m4a"
+    ],
+    "Programme": [
+      ".exe",
+      ".msi"
+    ],
+    "3D-Druck": [
+      ".stl",
+      ".3mf",
+      ".gcode",
+      ".step"
+    ]
+  },
+  "texterkennung": true,
+  "ausgaben_liste": true,
+  "ausgaben_datei": "Ausgaben.xlsx",
+  "vorhandene_beim_start_sortieren": false,
+  "benachrichtigung": true,
+  "regeln": [
+    {
+      "suchwort": "MDCC",
+      "ordner": "MDCC"
+    }
+  ],
+  "ignorierte_domains": [
+    "gmail",
+    "gmx",
+    "web",
+    "t-online",
+    "outlook",
+    "hotmail",
+    "yahoo",
+    "icloud",
+    "googlemail",
+    "google",
+    "microsoft",
+    "adobe",
+    "paypal",
+    "w3",
+    "example",
+    "bundesfinanzministerium",
+    "gesetze-im-internet",
+    "verbraucherzentrale"
+  ]
+}

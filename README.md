@@ -1,0 +1,62 @@
+# Dateisortierer
+
+Ein Dateimanager im Stil des Windows-Explorers, der Downloads automatisch aufräumt.
+
+## Was er kann
+
+**Explorer**
+- Tabs, Zurück/Vor/Hoch, Adressleiste mit Vervollständigung, Suche im Ordner
+- Navigation: Schnellzugriff (Ordner anheften), Dieser PC, Laufwerke, NAS
+- Ansicht Details oder große Symbole, Vorschaufenster für Bilder, PDFs und Text
+- Kopieren, Ausschneiden, Einfügen (auch mit dem Windows-Explorer), Umbenennen (F2),
+  Löschen in den Papierkorb, Ziehen und Ablegen, Neuer Ordner, Eigenschaften
+- Kann als Standard für Ordner eingestellt werden (Einstellungen → Windows)
+
+**Sortierer** (läuft im Hintergrund, Symbol unten rechts)
+- PDF, Word und Excel landen im Ordner der Firma, z. B. `Sortiert\MDCC\MDCC Juni 2026.pdf`
+- Eingescannte PDFs werden per Texterkennung gelesen
+- Rechnungen kommen zusätzlich in `Ausgaben.xlsx` (Betrag, Rechnungsnummer, Fälligkeit, Zahlart)
+- Fotos werden nach Aufnahmedatum sortiert: `Bilder\2026\06 Juni`
+- Eigene Regeln, Verlauf, Rückgängig
+- Zielordner auch auf der NAS. Ist sie aus, warten die Dateien und werden später einsortiert.
+- Rechtsklick auf eine Datei → Dateisortierer → *Jetzt einsortieren*, *Vorschau* oder *Regel erstellen*
+
+## Installieren
+
+1. Unter **Releases** die neueste `Dateisortierer-Setup.exe` herunterladen und ausführen.
+2. Windows zeigt eventuell „Der Computer wurde durch Windows geschützt“ an. Dann auf
+   *Weitere Informationen* → *Trotzdem ausführen* klicken, weil die Datei nicht signiert ist.
+3. Beim ersten Start fragt das Programm, ob es mit Windows starten und Ordner öffnen soll.
+4. Unter *Sortierer → Einstellungen* den Zielordner festlegen, z. B. `\\NAS\Dokumente\Sortiert`.
+
+Einstellungen, Regeln und Verlauf liegen in `%APPDATA%\Dateisortierer` und bleiben bei Updates erhalten.
+
+## Updates
+
+Das Programm sucht einmal am Tag nach einer neuen Version (*Hilfe → Nach Updates suchen*).
+
+**Neue Version veröffentlichen:**
+1. Code ändern und hochladen.
+2. Einen Tag mit der neuen Versionsnummer setzen, z. B. `v3.0.1`. Das geht auf GitHub unter
+   *Releases → Draft a new release → Choose a tag*.
+3. GitHub baut dann automatisch die neue `Dateisortierer-Setup.exe` und hängt sie an die
+   Version an (siehe *Actions*).
+
+## Entwickeln
+
+```
+pip install -r requirements-windows.txt
+python app/explorer.py
+python app/dateisortierer.py --test "C:\Pfad\Rechnung.pdf"   # nur anzeigen
+```
+
+| Datei | Aufgabe |
+|---|---|
+| `app/explorer.py` | Explorer-Oberfläche, Infobereich, Start |
+| `app/einstellungen.py` | Einstellungsfenster |
+| `app/sortierdienst.py` | Überwachung der Ordner im Hintergrund |
+| `app/kern.py` | Firma und Datum erkennen, verschieben, Verlauf, Rückgängig |
+| `app/rechnungen.py` | Rechnungsdaten auslesen, Ausgaben-Liste |
+| `app/ocr.py` | Texterkennung (Windows-OCR, sonst Tesseract) |
+| `app/standard.py` | Als Standard-Dateimanager eintragen, Autostart |
+| `installer.cfg` | Bauplan für den Windows-Installer (pynsist) |
