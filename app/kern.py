@@ -13,7 +13,7 @@ from collections import Counter
 from datetime import datetime, date
 from pathlib import Path
 
-VERSION = "3.0.0"
+VERSION = "3.1.0"
 PROGRAMM_ORDNER = Path(__file__).resolve().parent
 # Benutzerdaten liegen in %APPDATA%\Dateisortierer (bleiben bei Updates erhalten)
 if os.name == "nt":
@@ -40,6 +40,8 @@ MONAT_NACH_NAME.update({"maerz": 3, "marz": 3, "jan": 1, "feb": 2, "mär": 3, "a
 TEMP_ENDUNGEN = {".crdownload", ".part", ".tmp", ".download", ".partial", ".opdownload"}
 WORD_TYPEN = {".docx"}
 EXCEL_TYPEN = {".xlsx", ".xlsm"}
+# Installationsdateien bleiben immer liegen (z. B. Bambu-Studio-Setup)
+INSTALLER_TYPEN = {".exe", ".msi", ".msix", ".msixbundle", ".appx", ".appxbundle"}
 BILD_TYPEN = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".heic", ".bmp", ".tif", ".tiff"}
 
 RECHTSFORMEN = r"(GmbH\s*&\s*Co\.?\s*KG|GmbH|AG|KG|OHG|UG|e\.\s?V\.|SE|mbH|Ltd\.?|Inc\.?|LLC|S\.A\.|B\.V\.)"
@@ -60,7 +62,6 @@ STANDARD_CONFIG = {
         "Archive": [".zip", ".rar", ".7z"],
         "Videos": [".mp4", ".mov", ".mkv", ".avi"],
         "Musik": [".mp3", ".wav", ".flac", ".m4a"],
-        "Programme": [".exe", ".msi"],
         "3D-Druck": [".stl", ".3mf", ".gcode", ".step"],
     },
     "texterkennung": True,
@@ -68,6 +69,7 @@ STANDARD_CONFIG = {
     "ausgaben_datei": "Ausgaben.xlsx",
     "vorhandene_beim_start_sortieren": False,
     "benachrichtigung": True,
+    "auto_update": True,
     "regeln": [],
     "ignorierte_domains": [],
 }
@@ -321,6 +323,8 @@ def freier_pfad(pfad: Path) -> Path:
 
 def art_der_datei(pfad: Path, cfg):
     e = pfad.suffix.lower()
+    if e in INSTALLER_TYPEN:
+        return None
     if e == ".pdf" and cfg["pdf_sortieren"]:
         return "dokument"
     if e in WORD_TYPEN and cfg["word_sortieren"]:

@@ -34,14 +34,13 @@ Einstellungen, Regeln und Verlauf liegen in `%APPDATA%\Dateisortierer` und bleib
 
 ## Updates
 
-Das Programm sucht einmal am Tag nach einer neuen Version (*Hilfe → Nach Updates suchen*).
+Das Programm sucht beim Start selbst nach neuen Versionen. Von Hand geht das unter
+*Sortierer → Einstellungen → Updates → Jetzt nach Updates suchen*. Gibt es eine neue Version,
+wird sie heruntergeladen und installiert, danach startet das Programm neu.
 
-**Neue Version veröffentlichen:**
-1. Code ändern und hochladen.
-2. Einen Tag mit der neuen Versionsnummer setzen, z. B. `v3.0.1`. Das geht auf GitHub unter
-   *Releases → Draft a new release → Choose a tag*.
-3. GitHub baut dann automatisch die neue `Dateisortierer-Setup.exe` und hängt sie an die
-   Version an (siehe *Actions*).
+**Neue Version veröffentlichen:** `VERSION` in `app/kern.py` und `version` in `installer.cfg`
+erhöhen, Installer bauen (`python -m nsist installer.cfg`), dann `Dateisortierer-Setup.exe`
+und `version.json` im Ordner `download/` ersetzen und hochladen.
 
 ## Entwickeln
 

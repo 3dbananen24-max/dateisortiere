@@ -18,7 +18,7 @@ HAKEN = [
     ("word_sortieren", "Word-Dateien sortieren (.docx)"),
     ("excel_sortieren", "Excel-Dateien sortieren (.xlsx)"),
     ("bilder_sortieren", "Bilder nach Jahr/Monat sortieren"),
-    ("andere_sortieren", "Weitere Typen sortieren (ZIP, Videos, Musik, Programme, 3D-Druck)"),
+    ("andere_sortieren", "Weitere Typen sortieren (ZIP, Videos, Musik, 3D-Druck) – Installationsdateien bleiben immer liegen"),
     ("texterkennung", "Eingescannte PDFs per Texterkennung lesen"),
     ("ausgaben_liste", "Rechnungen in die Ausgaben-Liste (Excel) eintragen"),
     ("benachrichtigung", "Benachrichtigung bei jeder einsortierten Datei"),
@@ -46,6 +46,7 @@ class EinstellungsDialog(QDialog):
         tabs.addTab(self._regeln(), "Regeln")
         tabs.addTab(self._verlauf(), "Verlauf")
         tabs.addTab(self._windows(), "Windows")
+        tabs.addTab(self._updates(), "Updates")
 
         knoepfe = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Close)
         knoepfe.button(QDialogButtonBox.Save).setText("Speichern")
@@ -250,6 +251,39 @@ class EinstellungsDialog(QDialog):
         l.addStretch()
         return w
 
+    # ------------------------------------------------------------ Updates
+    def _updates(self):
+        w = QWidget()
+        l = QVBoxLayout(w)
+        l.addWidget(QLabel(f"<b>Installierte Version: {kern.VERSION}</b>"))
+        l.addSpacing(8)
+        self.c_auto_update = QCheckBox("Automatisch nach Updates suchen (beim Start)")
+        self.c_auto_update.setChecked(bool(self.cfg.get("auto_update", True)))
+        l.addWidget(self.c_auto_update)
+        l.addSpacing(8)
+        b = QPushButton("Jetzt nach Updates suchen")
+        b.clicked.connect(self._update_suchen)
+        b.setMaximumWidth(260)
+        l.addWidget(b)
+        self.update_status = QLabel("")
+        l.addWidget(self.update_status)
+        l.addSpacing(8)
+        l.addWidget(grau("Gibt es eine neue Version, wird sie heruntergeladen und installiert. "
+                         "Das Programm startet danach von selbst neu. Einstellungen, Regeln und "
+                         "Verlauf bleiben erhalten."))
+        l.addStretch()
+        return w
+
+    def _update_suchen(self):
+        from PySide6.QtWidgets import QApplication
+        self.update_status.setText("Suche …")
+        app = QApplication.instance()
+        if hasattr(app, "update_pruefen"):
+            app.update_pruefen(still=False, eltern=self,
+                               fertig_meldung=self.update_status.setText)
+        else:
+            self.update_status.setText("Nur im laufenden Programm möglich.")
+
     # ------------------------------------------------------------ Speichern
     def speichern(self):
         ordner = [self.ordner.item(i).text() for i in range(self.ordner.count())]
@@ -267,6 +301,7 @@ class EinstellungsDialog(QDialog):
         self.cfg["namensschema"] = schema
         for k, c in self.haken.items():
             self.cfg[k] = c.isChecked()
+        self.cfg["auto_update"] = self.c_auto_update.isChecked()
         regeln = []
         for r in range(self.tab_regeln.rowCount()):
             wort = (self.tab_regeln.item(r, 0) or QTableWidgetItem("")).text().strip()

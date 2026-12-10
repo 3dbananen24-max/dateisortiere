@@ -561,7 +561,7 @@ class Fenster(QMainWindow):
         m.addSeparator()
         m.addAction(self.a_einst)
         m = mb.addMenu("&Hilfe")
-        m.addAction("Nach Updates suchen", lambda: self.app.update_pruefen(still=False))
+        m.addAction("Nach Updates suchen", lambda: self.app.update_pruefen(still=False, eltern=self))
         m.addAction("Projektseite auf GitHub", lambda: QDesktopServices.openUrl(QUrl(GITHUB)))
         m.addAction(f"Über {APP_NAME}", lambda: QMessageBox.about(
             self, APP_NAME, f"<b>{APP_NAME}</b> Version {kern.VERSION}<br>"
@@ -1008,7 +1008,7 @@ class ExplorerApp(QApplication):
                                     status_geaendert=lambda: self.bruecke.status.emit())
         self.dienst.start()
         self._tray()
-        QTimer.singleShot(4000, lambda: self.update_pruefen(still=True))
+        QTimer.singleShot(5000, lambda: self.update_pruefen(still=True))
 
     # ------------------------------------------------------------ Fenster
     def neues_fenster(self, pfad=None):
@@ -1092,39 +1092,82 @@ class ExplorerApp(QApplication):
         for f in self.fenster:
             f._navi_fuellen()
 
-    def update_pruefen(self, still=True):
+    def update_pruefen(self, still=True, eltern=None, fertig_meldung=None):
+        """Sucht nach einer neuen Version. still=True: nur melden, wenn es eine gibt."""
+        import updater
         if still:
+            if not self.dienst.cfg.get("auto_update", True):
+                return
             letzte = self.einst.value("update/letzte_pruefung", 0, type=float)
-            if time.time() - letzte < 86400:
+            if time.time() - letzte < 6 * 3600:
                 return
         self.einst.setValue("update/letzte_pruefung", time.time())
-
-        def arbeit():
-            import urllib.request
-            url = GITHUB.replace("github.com", "api.github.com/repos") + "/releases/latest"
-            with urllib.request.urlopen(url, timeout=8) as r:
-                return json.loads(r.read().decode("utf-8"))
+        eltern = eltern or (self.fenster[-1] if self.fenster else None)
 
         def fertig(daten):
             if isinstance(daten, Exception) or not isinstance(daten, dict):
-                if not still:
-                    QMessageBox.information(None, "Updates", "Konnte nicht nach Updates suchen "
-                                                             "(keine Verbindung oder noch keine Version veröffentlicht).")
+                text = "Konnte nicht nach Updates suchen – keine Internetverbindung?"
+                if fertig_meldung:
+                    fertig_meldung(text)
+                elif not still:
+                    QMessageBox.information(eltern, "Updates", text)
                 return
-            neu = str(daten.get("tag_name", "")).lstrip("vV")
+            if not daten.get("neuer"):
+                text = f"Du hast die neueste Version ({kern.VERSION})."
+                if fertig_meldung:
+                    fertig_meldung(text)
+                elif not still:
+                    QMessageBox.information(eltern, "Updates", text)
+                return
+            if fertig_meldung:
+                fertig_meldung(f"Version {daten['version']} ist verfügbar.")
+            self.update_anbieten(daten, eltern)
+        im_hintergrund(updater.pruefe, fertig)
 
-            def zahl(v):
-                try:
-                    return tuple(int(x) for x in v.split("."))
-                except ValueError:
-                    return (0,)
-            if zahl(neu) > zahl(kern.VERSION):
-                if QMessageBox.question(None, "Update verfügbar",
-                                        f"Version {neu} ist verfügbar (du hast {kern.VERSION}).\n"
-                                        "Download-Seite öffnen?") == QMessageBox.Yes:
-                    QDesktopServices.openUrl(QUrl(daten.get("html_url", GITHUB + "/releases")))
-            elif not still:
-                QMessageBox.information(None, "Updates", f"Du hast die neueste Version ({kern.VERSION}).")
+    def update_anbieten(self, daten, eltern=None):
+        import updater
+        hinweise = daten.get("hinweise") or ""
+        frage = (f"Version {daten['version']} ist verfügbar (du hast {kern.VERSION}).\n\n"
+                 + (f"Neu:\n{hinweise}\n\n" if hinweise else "")
+                 + "Jetzt herunterladen und installieren? Das Programm startet danach neu.")
+        if QMessageBox.question(eltern, "Update verfügbar", frage) != QMessageBox.Yes:
+            return
+        if not updater.kann_selbst_installieren():
+            QDesktopServices.openUrl(QUrl(daten["url"]))
+            return
+        from PySide6.QtWidgets import QProgressDialog
+        dlg = QProgressDialog("Update wird heruntergeladen …", "Abbrechen", 0, 100, eltern)
+        dlg.setWindowTitle("Update")
+        dlg.setWindowModality(Qt.ApplicationModal)
+        dlg.setMinimumDuration(0)
+        dlg.setValue(0)
+        b = Bruecke()
+        b.status.connect(lambda: None)
+        stand = {"wert": 0}
+        b.meldung.connect(lambda t, x: dlg.setValue(int(t)))
+        abgebrochen = {"ja": False}
+        dlg.canceled.connect(lambda: abgebrochen.update(ja=True))
+
+        def fortschritt(geladen, gesamt):
+            if gesamt:
+                wert = int(geladen * 100 / gesamt)
+                if wert != stand["wert"]:
+                    stand["wert"] = wert
+                    b.meldung.emit(str(wert), "")
+
+        def arbeit():
+            return updater.herunterladen(daten["url"], fortschritt, lambda: abgebrochen["ja"])
+
+        def fertig(ergebnis):
+            dlg.close()
+            if isinstance(ergebnis, Exception):
+                if not abgebrochen["ja"]:
+                    QMessageBox.warning(eltern, "Update", f"Download fehlgeschlagen:\n{ergebnis}")
+                return
+            updater.installieren_und_neustarten(ergebnis)
+            self._meldung("Update", "Wird installiert – das Programm startet gleich neu.", immer=True)
+            QTimer.singleShot(800, self.beenden)
+        self._update_bruecke = b
         im_hintergrund(arbeit, fertig)
 
     def erster_start(self):
